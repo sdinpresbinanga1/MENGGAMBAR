@@ -8,8 +8,7 @@
   <style>
     :root {
       --bg: #070b14;
-      --surface: rgba(17, 25, 42, 0.88);
-      --surface-2: rgba(30, 41, 59, 0.85);
+      --surface: rgba(17, 25, 42, 0.9);
       --border: rgba(255, 255, 255, 0.13);
       --p1: #38bdf8;
       --p2: #f472b6;
@@ -173,10 +172,9 @@
 
     /* ================= STUDENT PID VIEW ================= */
     #studentView {
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
     }
 
     .stage-panel {
@@ -222,6 +220,13 @@
     .pick-box.p1 { border-top: 4px solid var(--p1); }
     .pick-box.p2 { border-top: 4px solid var(--p2); }
 
+    .slot-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
     .slot-name {
       font-size: 20px;
       font-weight: 900;
@@ -262,8 +267,9 @@
       flex: 1;
       display: flex;
       gap: 10px;
-      padding: 0 10px 10px;
-      min-height: 0;
+      padding: 10px;
+      height: calc(100vh - 62px);
+      min-height: 520px;
     }
 
     .player-col {
@@ -288,6 +294,7 @@
       align-items: center;
       gap: 8px;
       margin-bottom: 7px;
+      flex-wrap: wrap;
     }
 
     .p-info { display: flex; flex-direction: column; }
@@ -348,7 +355,8 @@
       border-radius: 12px;
       overflow: hidden;
       position: relative;
-      min-height: 160px;
+      min-height: 220px;
+      width: 100%;
     }
 
     canvas {
@@ -357,6 +365,7 @@
       height: 100%;
       touch-action: none;
       cursor: crosshair;
+      background: #ffffff;
     }
 
     .splash-fx {
@@ -473,6 +482,7 @@
     }
     .badge-wait { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251,191,36,0.45); }
     .badge-done { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34,197,94,0.45); }
+    .badge-absent { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
 
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes popUp { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -489,7 +499,7 @@
       <div class="role-card" onclick="openRole('siswa')">
         <div class="role-icon">🖥️</div>
         <h3>Halaman Siswa</h3>
-        <p>Tampilan PID 2 pemain per sesi, acak peserta per kelas, pilih tema pemandangan, timer 5 menit, dan nilai langsung.</p>
+        <p>Tampilan PID 2 pemain per sesi, acak peserta per kelas, skip siswa tidak hadir, pilih tema pemandangan, timer 5 menit, dan nilai langsung.</p>
       </div>
       <div class="role-card guru" onclick="openRole('guru')">
         <div class="role-icon">📱</div>
@@ -532,7 +542,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
           <h2 style="margin:0;">2️⃣ Acak Pemain & Pilih Tema Gambar</h2>
-          <div style="font-size:13px; color:var(--muted); margin-top:4px;">Masing-masing siswa wajib memilih 1 tema sebelum tombol <strong>Mulai Sesi</strong> aktif.</div>
+          <div style="font-size:13px; color:var(--muted); margin-top:4px;">Jika siswa tidak hadir, tekan <strong>Skip Siswa</strong> agar tercatat <em>Tidak Hadir</em> dan diganti siswa lain.</div>
         </div>
         <div style="display:flex; gap:8px;">
           <button class="btn-gold" onclick="acakPemain()">🎲 Acak 2 Siswa</button>
@@ -543,14 +553,20 @@
       <div class="prep-grid">
         <!-- Pemain 1 -->
         <div class="pick-box p1">
-          <div style="font-size:12px; color:var(--p1); font-weight:800;">PESERTA 1 (KIRI)</div>
+          <div class="slot-head">
+            <span style="font-size:12px; color:var(--p1); font-weight:800;">PESERTA 1 (KIRI)</span>
+            <button class="btn-red" style="padding:5px 10px; font-size:11px;" onclick="skipSiswa(1)">⏭️ Skip Siswa</button>
+          </div>
           <div class="slot-name" id="prepNama1">-</div>
           <div class="theme-group" id="themes1"></div>
         </div>
 
         <!-- Pemain 2 -->
         <div class="pick-box p2">
-          <div style="font-size:12px; color:var(--p2); font-weight:800;">PESERTA 2 (KANAN)</div>
+          <div class="slot-head">
+            <span style="font-size:12px; color:var(--p2); font-weight:800;">PESERTA 2 (KANAN)</span>
+            <button class="btn-red" style="padding:5px 10px; font-size:11px;" onclick="skipSiswa(2)">⏭️ Skip Siswa</button>
+          </div>
           <div class="slot-name" id="prepNama2">-</div>
           <div class="theme-group" id="themes2"></div>
         </div>
@@ -572,7 +588,10 @@
             <span class="p-name" id="drawName1">Pemain 1</span>
             <span class="p-theme" id="drawTheme1">Tema: -</span>
           </div>
-          <button class="btn-green" id="btnSelesai1" onclick="selesaiSesi(1)">✅ Saya Selesai</button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-red" style="padding:8px 10px; font-size:12px;" onclick="skipSiswaSaatSesi(1)">⏭️ Skip</button>
+            <button class="btn-green" id="btnSelesai1" onclick="selesaiSesi(1)">✅ Saya Selesai</button>
+          </div>
         </div>
         <div class="p-tools" id="tools1"></div>
         <div class="canvas-box" id="cbox1">
@@ -594,7 +613,10 @@
             <span class="p-name" id="drawName2">Pemain 2</span>
             <span class="p-theme" id="drawTheme2">Tema: -</span>
           </div>
-          <button class="btn-green" id="btnSelesai2" onclick="selesaiSesi(2)">✅ Saya Selesai</button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-red" style="padding:8px 10px; font-size:12px;" onclick="skipSiswaSaatSesi(2)">⏭️ Skip</button>
+            <button class="btn-green" id="btnSelesai2" onclick="selesaiSesi(2)">✅ Saya Selesai</button>
+          </div>
         </div>
         <div class="p-tools" id="tools2"></div>
         <div class="canvas-box" id="cbox2">
@@ -641,8 +663,7 @@
   </section>
 
 <script>
-  // MASUKKAN URL WEB APP GOOGLE APPS SCRIPT KAMU DI SINI
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkJcK4HRVg15IovhRRz0M1YFLg-n8u_VFfB8-rEi5d3PtF4FpqZfxcsQ6cjeWIV8l3TQ/exec";
+  const SCRIPT_URL = "PASTE_URL_WEB_APP_KAMU_DISINI";
 
   const THEMES = [
     "Pemandangan Gunung",
@@ -650,7 +671,6 @@
     "Pemandangan Pantai"
   ];
 
-  // Pilihan warna umum: merah, kuning, hijau, biru, hitam + warna tambahan
   const PALETTE = [
     { name: "Merah", hex: "#ef4444" },
     { name: "Kuning", hex: "#facc15" },
@@ -662,13 +682,13 @@
     { name: "Pink", hex: "#ec4899" }
   ];
 
-  const THIN_BRUSH_SIZE = 3; // Spidol tipis tetap, tanpa pengaturan tebal/tipis
+  const THIN_BRUSH_SIZE = 3;
 
   let currentRole = null;
   let selectedKelas = "";
   let siswaKelasList = [];
   let currentSessionId = "";
-  let timerSec = 300; // 5 menit
+  let timerSec = 300;
   let timerId = null;
   let scorePollId = null;
   let teacherPollId = null;
@@ -756,7 +776,7 @@
       document.getElementById("teacherView").classList.remove("hidden");
       loadGuruData();
       clearInterval(teacherPollId);
-      teacherPollId = setInterval(loadGuruData, 1000); // Update tiap 1 detik
+      teacherPollId = setInterval(loadGuruData, 1000);
     }
   }
 
@@ -823,40 +843,90 @@
     loadKelas();
   }
 
-  // --- STEP 2: ACAK 2 SISWA & PILIH TEMA ---
+  // --- STEP 2: ACAK 2 SISWA, SKIP TIDAK HADIR & PILIH TEMA ---
+  function pickRandomStudent(excludeNames = []) {
+    if (!siswaKelasList.length) return "Siswa";
+    const candidates = siswaKelasList.filter(n => !excludeNames.includes(n));
+    const pool = candidates.length ? candidates : siswaKelasList;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
   function acakPemain() {
     sfx("splash");
     pState[1].tema = "";
     pState[2].tema = "";
     document.getElementById("btnMulaiSesi").disabled = true;
 
-    if (siswaKelasList.length === 0) {
-      pState[1].nama = "Siswa 1";
-      pState[2].nama = "Siswa 2";
-    } else if (siswaKelasList.length === 1) {
-      pState[1].nama = siswaKelasList[0];
-      pState[2].nama = siswaKelasList[0];
-    } else {
-      const pool = [...siswaKelasList];
-      const idx1 = Math.floor(Math.random() * pool.length);
-      const n1 = pool.splice(idx1, 1)[0];
-      const idx2 = Math.floor(Math.random() * pool.length);
-      const n2 = pool[idx2];
-      pState[1].nama = n1;
-      pState[2].nama = n2;
-    }
+    const n1 = pickRandomStudent([]);
+    const n2 = pickRandomStudent([n1]);
+    pState[1].nama = n1;
+    pState[2].nama = n2;
 
-    const el1 = document.getElementById("prepNama1");
-    const el2 = document.getElementById("prepNama2");
-    el1.innerText = pState[1].nama;
-    el2.innerText = pState[2].nama;
-    el1.style.animation = "none"; el2.style.animation = "none";
-    void el1.offsetWidth; void el2.offsetWidth;
-    el1.style.animation = "slotFlash 0.35s ease";
-    el2.style.animation = "slotFlash 0.35s ease";
-
+    renderPrepNames();
     renderThemeButtons(1);
     renderThemeButtons(2);
+  }
+
+  function renderPrepNames() {
+    const el1 = document.getElementById("prepNama1");
+    const el2 = document.getElementById("prepNama2");
+    el1.innerText = pState[1].nama || "-";
+    el2.innerText = pState[2].nama || "-";
+    [el1, el2].forEach(el => {
+      el.style.animation = "none";
+      void el.offsetWidth;
+      el.style.animation = "slotFlash 0.35s ease";
+    });
+  }
+
+  function skipSiswa(pNum) {
+    const absentName = pState[pNum].nama;
+    if (!absentName) return;
+    sfx("click");
+
+    fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "skipSiswa",
+        idSesi: currentSessionId || ("SESI-" + Date.now()),
+        kelas: selectedKelas,
+        nama: absentName,
+        tema: pState[pNum].tema || "-"
+      })
+    });
+
+    const otherName = pState[pNum === 1 ? 2 : 1].nama;
+    pState[pNum].nama = pickRandomStudent([absentName, otherName]);
+    pState[pNum].tema = "";
+    renderPrepNames();
+    renderThemeButtons(pNum);
+    checkReadyToStart();
+  }
+
+  function skipSiswaSaatSesi(pNum) {
+    const absentName = pState[pNum].nama;
+    if (!absentName || pState[pNum].submitted) return;
+    sfx("click");
+
+    fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "skipSiswa",
+        idSesi: currentSessionId,
+        kelas: selectedKelas,
+        nama: absentName,
+        tema: pState[pNum].tema || "-"
+      })
+    });
+
+    const otherName = pState[pNum === 1 ? 2 : 1].nama;
+    const replacement = pickRandomStudent([absentName, otherName]);
+    pState[pNum].nama = replacement;
+    pState[pNum].history = [];
+    pState[pNum].pointers.clear();
+
+    document.getElementById(`drawName${pNum}`).innerText = replacement;
+    setupPlayerToolsAndCanvas(pNum);
   }
 
   function renderThemeButtons(pNum) {
@@ -888,27 +958,16 @@
     sfx("bell");
 
     currentSessionId = `${selectedKelas}-${Date.now()}`;
-    timerSec = 300; // 5 menit
-
-    pState[1].submitted = false;
-    pState[1].scored = false;
-    pState[1].history = [];
-    pState[1].pointers.clear();
-
-    pState[2].submitted = false;
-    pState[2].scored = false;
-    pState[2].history = [];
-    pState[2].pointers.clear();
-
-    document.getElementById("panelPrep").classList.add("hidden");
-    document.getElementById("arenaSesi").classList.remove("hidden");
-
-    document.getElementById("drawName1").innerText = pState[1].nama;
-    document.getElementById("drawName2").innerText = pState[2].nama;
-    document.getElementById("drawTheme1").innerText = `Tema: ${pState[1].tema}`;
-    document.getElementById("drawTheme2").innerText = `Tema: ${pState[2].tema}`;
+    timerSec = 300;
 
     [1, 2].forEach(n => {
+      pState[n].submitted = false;
+      pState[n].scored = false;
+      pState[n].history = [];
+      pState[n].pointers.clear();
+
+      document.getElementById(`drawName${n}`).innerText = pState[n].nama;
+      document.getElementById(`drawTheme${n}`).innerText = `Tema: ${pState[n].tema}`;
       document.getElementById(`btnSelesai${n}`).disabled = false;
       document.getElementById(`overlay${n}`).style.display = "none";
       document.getElementById(`loader${n}`).style.display = "block";
@@ -916,7 +975,14 @@
       document.getElementById(`ovSub${n}`).innerText = "Menampilkan nilai otomatis saat guru menekan Submit";
       document.getElementById(`finalScore${n}`).style.display = "none";
       document.getElementById(`btnNext${n}`).classList.add("hidden");
-      setupPlayerToolsAndCanvas(n);
+    });
+
+    document.getElementById("panelPrep").classList.add("hidden");
+    document.getElementById("arenaSesi").classList.remove("hidden");
+
+    requestAnimationFrame(() => {
+      setupPlayerToolsAndCanvas(1);
+      setupPlayerToolsAndCanvas(2);
     });
 
     updateTimerDisplay();
@@ -966,7 +1032,6 @@
       if (idx === 4) pState[pNum].color = c.hex;
     });
 
-    // Pengaturan warna kustom
     const picker = document.createElement("input");
     picker.type = "color";
     picker.className = "color-picker-mini";
@@ -980,8 +1045,14 @@
 
     const brushBtn = document.createElement("button");
     brushBtn.type = "button";
-    brushBtn.className = "mini-btn active";
+    brushBtn.className = "mini-btn" + (pState[pNum].tool === "brush" ? " active" : "");
     brushBtn.innerText = "✏️ Spidol";
+
+    const bucketBtn = document.createElement("button");
+    bucketBtn.type = "button";
+    bucketBtn.className = "mini-btn" + (pState[pNum].tool === "bucket" ? " active" : "");
+    bucketBtn.innerText = "🪣 Cat Tumpah";
+
     brushBtn.onclick = () => {
       sfx("click");
       pState[pNum].tool = "brush";
@@ -989,10 +1060,6 @@
       bucketBtn.classList.remove("active");
     };
 
-    const bucketBtn = document.createElement("button");
-    bucketBtn.type = "button";
-    bucketBtn.className = "mini-btn";
-    bucketBtn.innerText = "🪣 Cat Tumpah";
     bucketBtn.onclick = () => {
       sfx("click");
       pState[pNum].tool = "bucket";
@@ -1015,10 +1082,11 @@
 
   function saveSnapshot(pNum) {
     const canvas = document.getElementById(`canvas${pNum}`);
+    if (!canvas || canvas.width === 0 || canvas.height === 0) return;
     const ctx = canvas.getContext("2d");
     const snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
     pState[pNum].history.push(snap);
-    if (pState[pNum].history.length > 25) pState[pNum].history.shift();
+    if (pState[pNum].history.length > 30) pState[pNum].history.shift();
   }
 
   function undoCanvas(pNum) {
@@ -1043,20 +1111,25 @@
   }
 
   function initMultiTouchCanvas(pNum) {
+    const box = document.getElementById(`cbox${pNum}`);
     const canvas = document.getElementById(`canvas${pNum}`);
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    const rect = canvas.parentElement.getBoundingClientRect();
+    const rect = box.getBoundingClientRect();
 
-    canvas.width = Math.max(260, Math.floor(rect.width));
-    canvas.height = Math.max(200, Math.floor(rect.height));
+    const w = Math.max(300, Math.floor(rect.width || 400));
+    const h = Math.max(240, Math.floor(rect.height || 300));
+
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, w, h);
+    pState[pNum].history = [];
     saveSnapshot(pNum);
 
     function mapPt(e) {
       const r = canvas.getBoundingClientRect();
-      const sx = canvas.width / r.width;
-      const sy = canvas.height / r.height;
+      const sx = canvas.width / (r.width || 1);
+      const sy = canvas.height / (r.height || 1);
       return {
         x: Math.floor((e.clientX - r.left) * sx),
         y: Math.floor((e.clientY - r.top) * sy),
@@ -1065,47 +1138,45 @@
       };
     }
 
-    // Clone events so each player canvas has isolated pointer listeners
-    const fresh = canvas.cloneNode(true);
-    canvas.parentNode.replaceChild(fresh, canvas);
-    const fCtx = fresh.getContext("2d", { willReadFrequently: true });
-    fCtx.putImageData(pState[pNum].history[0], 0, 0);
-
-    fresh.addEventListener("pointerdown", (e) => {
+    canvas.onpointerdown = (e) => {
       if (pState[pNum].submitted) return;
-      fresh.setPointerCapture(e.pointerId);
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       const pt = mapPt(e);
 
       if (pState[pNum].tool === "bucket") {
         sfx("splash");
         spawnSplash(pNum, pt.vx, pt.vy, pState[pNum].color);
-        floodFillEnclosed(fCtx, pt.x, pt.y, pState[pNum].color);
+        floodFillEnclosed(ctx, pt.x, pt.y, pState[pNum].color);
         saveSnapshot(pNum);
         return;
       }
 
       pState[pNum].pointers.set(e.pointerId, { x: pt.x, y: pt.y });
-    });
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, THIN_BRUSH_SIZE / 2, 0, Math.PI * 2);
+      ctx.fillStyle = pState[pNum].color;
+      ctx.fill();
+    };
 
-    fresh.addEventListener("pointermove", (e) => {
+    canvas.onpointermove = (e) => {
       if (pState[pNum].submitted || pState[pNum].tool !== "brush") return;
       const last = pState[pNum].pointers.get(e.pointerId);
       if (!last) return;
 
       const pt = mapPt(e);
-      fCtx.beginPath();
-      fCtx.moveTo(last.x, last.y);
-      fCtx.lineTo(pt.x, pt.y);
-      fCtx.strokeStyle = pState[pNum].color;
-      fCtx.lineWidth = THIN_BRUSH_SIZE;
-      fCtx.lineCap = "round";
-      fCtx.lineJoin = "round";
-      fCtx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(pt.x, pt.y);
+      ctx.strokeStyle = pState[pNum].color;
+      ctx.lineWidth = THIN_BRUSH_SIZE;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
 
       pState[pNum].pointers.set(e.pointerId, { x: pt.x, y: pt.y });
-    });
+    };
 
-    function endPtr(e) {
+    function finishPointer(e) {
       if (pState[pNum].pointers.has(e.pointerId)) {
         pState[pNum].pointers.delete(e.pointerId);
         if (pState[pNum].tool === "brush" && !pState[pNum].submitted) {
@@ -1114,11 +1185,11 @@
       }
     }
 
-    fresh.addEventListener("pointerup", endPtr);
-    fresh.addEventListener("pointercancel", endPtr);
+    canvas.onpointerup = finishPointer;
+    canvas.onpointercancel = finishPointer;
   }
 
-  // Cat tumpah di dalam garis tertutup (anti bocor melewati spidol tipis)
+  // Cat tumpah di dalam garis tertutup
   function floodFillEnclosed(ctx, startX, startY, hex) {
     const w = ctx.canvas.width, h = ctx.canvas.height;
     if (startX < 0 || startX >= w || startY < 0 || startY >= h) return;
@@ -1132,11 +1203,10 @@
     const fG = parseInt(hex.slice(3, 5), 16);
     const fB = parseInt(hex.slice(5, 7), 16);
 
-    if (Math.abs(sR - fR) < 6 && Math.abs(sG - fG) < 6 && Math.abs(sB - fB) < 6) return;
+    if (Math.abs(sR - fR) < 8 && Math.abs(sG - fG) < 8 && Math.abs(sB - fB) < 8) return;
 
-    // Jika mengklik langsung pada garis batas gelap/berwarna, jangan tumpahkan ke luar
-    const isDarkBorder = (sR + sG + sB) < 220;
-    if (isDarkBorder) return;
+    // Jika titik awal berada tepat di garis pembatas gelap/berwarna, tahan agar tidak menembus keluar
+    if (sR < 210 || sG < 210 || sB < 210) return;
 
     const visited = new Uint8Array(w * h);
     const stack = [startX, startY];
@@ -1153,9 +1223,8 @@
       const idx = pIdx * 4;
       const r = d[idx], g = d[idx + 1], b = d[idx + 2];
 
-      // Berhenti di garis batas yang warnanya berbeda dari area asal
-      const diffFromStart = Math.abs(r - sR) + Math.abs(g - sG) + Math.abs(b - sB);
-      if (diffFromStart > 55) continue;
+      // Berhenti pada garis batas yang lebih gelap (spidol)
+      if (r < 215 || g < 215 || b < 215) continue;
 
       d[idx] = fR;
       d[idx + 1] = fG;
@@ -1261,13 +1330,16 @@
 
         const container = document.getElementById("guruList");
         if (rows.length === 0) {
-          container.innerHTML = '<p style="color:var(--muted);">Belum ada siswa yang menekan "Saya Selesai".</p>';
+          container.innerHTML = '<p style="color:var(--muted);">Belum ada data di sheet Hasil.</p>';
           return;
         }
 
         container.innerHTML = "";
         [...rows].reverse().forEach(item => {
+          const isAbsent = item.status === "Tidak Hadir";
           const isDone = item.status === "Selesai";
+          const badgeCls = isAbsent ? "badge-absent" : (isDone ? "badge-done" : "badge-wait");
+
           const card = document.createElement("div");
           card.className = "guru-card";
           card.innerHTML = `
@@ -1276,12 +1348,12 @@
                 <div style="font-size:18px; font-weight:900;">${item.nama}</div>
                 <div style="font-size:12px; color:var(--muted);">${item.kelas.replace("_", " ")} • ${item.tema}</div>
               </div>
-              <span class="badge ${isDone ? "badge-done" : "badge-wait"}">${item.status}</span>
+              <span class="badge ${badgeCls}">${item.status}</span>
             </div>
-            <img src="${item.gambar}" alt="Gambar ${item.nama}" />
+            ${item.gambar ? `<img src="${item.gambar}" alt="Gambar ${item.nama}" />` : `<div style="padding:24px; text-align:center; background:rgba(255,255,255,0.04); border-radius:10px; margin:10px 0 12px; color:var(--muted);">Status: ${item.status}</div>`}
             <div class="score-form">
-              <input type="number" id="nilai-${item.rowIndex}" min="0" max="100" placeholder="Nilai" value="${item.nilai}" />
-              <button class="btn-green" id="sub-${item.rowIndex}" onclick="submitNilaiGuru(${item.rowIndex})">Submit</button>
+              <input type="number" id="nilai-${item.rowIndex}" min="0" max="100" placeholder="Nilai" value="${isAbsent ? "" : item.nilai}" ${isAbsent ? "disabled" : ""} />
+              <button class="btn-green" id="sub-${item.rowIndex}" onclick="submitNilaiGuru(${item.rowIndex})" ${isAbsent ? "disabled" : ""}>Submit</button>
             </div>
           `;
           container.appendChild(card);
@@ -1324,7 +1396,7 @@
 
   // --- RESET DATA SHEET HASIL ---
   function resetDataHasil() {
-    if (!confirm('Hapus semua data penilaian di sheet "Hasil"? Header kelas tetap dipertahankan.')) return;
+    if (!confirm('Hapus semua data di sheet "Hasil"? Header kelas tetap dipertahankan.')) return;
     sfx("click");
 
     fetch(SCRIPT_URL, {
@@ -1348,7 +1420,6 @@
     }
   }
 
-  // Jika dibuka dengan ?role=guru langsung ke halaman guru
   const urlRole = new URLSearchParams(window.location.search).get("role");
   if (urlRole === "guru") {
     openRole("guru");
