@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>🎨 Menggambar PID</title>
+  <title>🎨 Menggambar PID & Guru</title>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     :root {
@@ -784,6 +784,7 @@
   ];
 
   const THIN_BRUSH_SIZE = 3;
+  const ERASER_SIZE = 18;
 
   let currentRole = null;
   let guruAuthenticated = false;
@@ -798,8 +799,8 @@
   let soundOn = true;
 
   const pState = {
-    1: { nama: "", tema: "", color: "#0f172a", tool: "brush", submitted: false, scored: false, history: [], pointers: new Map() },
-    2: { nama: "", tema: "", color: "#0f172a", tool: "brush", submitted: false, scored: false, history: [], pointers: new Map() }
+    1: { nama: "", tema: "", color: "#0f172a", tool: "brush", submitted: false, scored: false, history: [], historyIdx: -1, pointers: new Map() },
+    2: { nama: "", tema: "", color: "#0f172a", tool: "brush", submitted: false, scored: false, history: [], historyIdx: -1, pointers: new Map() }
   };
 
   // --- SOUND ENGINE + SOUND.MP3 LOOP + YEY.MP3 SEKALI ---
@@ -1102,6 +1103,7 @@
       pState[n].submitted = false;
       pState[n].scored = false;
       pState[n].history = [];
+      pState[n].historyIdx = -1;
       pState[n].pointers.clear();
 
       document.getElementById(`drawName${n}`).innerText = pState[n].nama;
@@ -1163,14 +1165,39 @@
     const tb = document.getElementById(`tools${pNum}`);
     tb.innerHTML = "";
 
+    const brushBtn = document.createElement("button");
+    brushBtn.type = "button";
+    brushBtn.className = "mini-btn" + (pState[pNum].tool === "brush" ? " active" : "");
+    brushBtn.innerText = "✏️ Spidol";
+
+    const bucketBtn = document.createElement("button");
+    bucketBtn.type = "button";
+    bucketBtn.className = "mini-btn" + (pState[pNum].tool === "bucket" ? " active" : "");
+    bucketBtn.innerText = "🪣 Cat Tumpah";
+
+    const eraserBtn = document.createElement("button");
+    eraserBtn.type = "button";
+    eraserBtn.className = "mini-btn" + (pState[pNum].tool === "eraser" ? " active" : "");
+    eraserBtn.innerText = "🧹 Penghapus";
+
+    function syncToolActive() {
+      brushBtn.classList.toggle("active", pState[pNum].tool === "brush");
+      bucketBtn.classList.toggle("active", pState[pNum].tool === "bucket");
+      eraserBtn.classList.toggle("active", pState[pNum].tool === "eraser");
+    }
+
     PALETTE.forEach((c, idx) => {
       const dot = document.createElement("div");
-      dot.className = "color-dot" + (idx === 4 ? " active" : "");
+      dot.className = "color-dot" + (idx === 4 && pState[pNum].tool !== "eraser" ? " active" : "");
       dot.style.backgroundColor = c.hex;
       dot.title = c.name;
       dot.onclick = () => {
         sfx("click");
         pState[pNum].color = c.hex;
+        if (pState[pNum].tool === "eraser") {
+          pState[pNum].tool = "brush";
+          syncToolActive();
+        }
         tb.querySelectorAll(".color-dot").forEach(el => el.classList.remove("active"));
         dot.classList.add("active");
       };
@@ -1185,43 +1212,50 @@
     picker.value = pState[pNum].color;
     picker.oninput = (e) => {
       pState[pNum].color = e.target.value;
+      if (pState[pNum].tool === "eraser") {
+        pState[pNum].tool = "brush";
+        syncToolActive();
+      }
       tb.querySelectorAll(".color-dot").forEach(el => el.classList.remove("active"));
     };
     tb.appendChild(picker);
 
-    const brushBtn = document.createElement("button");
-    brushBtn.type = "button";
-    brushBtn.className = "mini-btn" + (pState[pNum].tool === "brush" ? " active" : "");
-    brushBtn.innerText = "✏️ Spidol";
-
-    const bucketBtn = document.createElement("button");
-    bucketBtn.type = "button";
-    bucketBtn.className = "mini-btn" + (pState[pNum].tool === "bucket" ? " active" : "");
-    bucketBtn.innerText = "🪣 Cat Tumpah";
-
     brushBtn.onclick = () => {
       sfx("click");
       pState[pNum].tool = "brush";
-      brushBtn.classList.add("active");
-      bucketBtn.classList.remove("active");
+      syncToolActive();
     };
 
     bucketBtn.onclick = () => {
       sfx("click");
       pState[pNum].tool = "bucket";
-      bucketBtn.classList.add("active");
-      brushBtn.classList.remove("active");
+      syncToolActive();
     };
 
-    const undoBtn = document.createElement("button");
-    undoBtn.type = "button";
-    undoBtn.className = "mini-btn";
-    undoBtn.innerText = "↩️ Undo";
-    undoBtn.onclick = () => undoCanvas(pNum);
+    eraserBtn.onclick = () => {
+      sfx("click");
+      pState[pNum].tool = "eraser";
+      syncToolActive();
+      tb.querySelectorAll(".color-dot").forEach(el => el.classList.remove("active"));
+    };
+
+    const hapusBtn = document.createElement("button");
+    hapusBtn.type = "button";
+    hapusBtn.className = "mini-btn";
+    hapusBtn.innerText = "↩️ Hapus";
+    hapusBtn.onclick = () => hapusUndoCanvas(pNum);
+
+    const kembaliBtn = document.createElement("button");
+    kembaliBtn.type = "button";
+    kembaliBtn.className = "mini-btn";
+    kembaliBtn.innerText = "↪️ Kembali";
+    kembaliBtn.onclick = () => kembaliRedoCanvas(pNum);
 
     tb.appendChild(brushBtn);
     tb.appendChild(bucketBtn);
-    tb.appendChild(undoBtn);
+    tb.appendChild(eraserBtn);
+    tb.appendChild(hapusBtn);
+    tb.appendChild(kembaliBtn);
 
     initMultiTouchCanvas(pNum);
   }
@@ -1231,17 +1265,34 @@
     if (!canvas || canvas.width === 0 || canvas.height === 0) return;
     const ctx = canvas.getContext("2d");
     const snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    pState[pNum].history.push(snap);
-    if (pState[pNum].history.length > 30) pState[pNum].history.shift();
+
+    const st = pState[pNum];
+    st.history = st.history.slice(0, st.historyIdx + 1);
+    st.history.push(snap);
+    if (st.history.length > 35) {
+      st.history.shift();
+    }
+    st.historyIdx = st.history.length - 1;
   }
 
-  function undoCanvas(pNum) {
-    if (pState[pNum].submitted || pState[pNum].history.length <= 1) return;
+  function hapusUndoCanvas(pNum) {
+    const st = pState[pNum];
+    if (st.submitted || st.historyIdx <= 0) return;
     sfx("click");
-    pState[pNum].history.pop();
-    const prev = pState[pNum].history[pState[pNum].history.length - 1];
+    st.historyIdx--;
+    const prev = st.history[st.historyIdx];
     const canvas = document.getElementById(`canvas${pNum}`);
     canvas.getContext("2d").putImageData(prev, 0, 0);
+  }
+
+  function kembaliRedoCanvas(pNum) {
+    const st = pState[pNum];
+    if (st.submitted || st.historyIdx >= st.history.length - 1) return;
+    sfx("click");
+    st.historyIdx++;
+    const next = st.history[st.historyIdx];
+    const canvas = document.getElementById(`canvas${pNum}`);
+    canvas.getContext("2d").putImageData(next, 0, 0);
   }
 
   function spawnSplash(pNum, vx, vy, color) {
@@ -1270,6 +1321,7 @@
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, w, h);
     pState[pNum].history = [];
+    pState[pNum].historyIdx = -1;
     saveSnapshot(pNum);
 
     function mapPt(e) {
@@ -1288,8 +1340,9 @@
       if (pState[pNum].submitted) return;
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       const pt = mapPt(e);
+      const tool = pState[pNum].tool;
 
-      if (pState[pNum].tool === "bucket") {
+      if (tool === "bucket") {
         sfx("splash");
         spawnSplash(pNum, pt.vx, pt.vy, pState[pNum].color);
         floodFillEnclosed(ctx, pt.x, pt.y, pState[pNum].color);
@@ -1297,24 +1350,32 @@
         return;
       }
 
+      const strokeColor = tool === "eraser" ? "#ffffff" : pState[pNum].color;
+      const strokeSize = tool === "eraser" ? ERASER_SIZE : THIN_BRUSH_SIZE;
+
       pState[pNum].pointers.set(e.pointerId, { x: pt.x, y: pt.y });
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, THIN_BRUSH_SIZE / 2, 0, Math.PI * 2);
-      ctx.fillStyle = pState[pNum].color;
+      ctx.arc(pt.x, pt.y, strokeSize / 2, 0, Math.PI * 2);
+      ctx.fillStyle = strokeColor;
       ctx.fill();
     };
 
     canvas.onpointermove = (e) => {
-      if (pState[pNum].submitted || pState[pNum].tool !== "brush") return;
+      if (pState[pNum].submitted) return;
+      const tool = pState[pNum].tool;
+      if (tool !== "brush" && tool !== "eraser") return;
       const last = pState[pNum].pointers.get(e.pointerId);
       if (!last) return;
+
+      const strokeColor = tool === "eraser" ? "#ffffff" : pState[pNum].color;
+      const strokeSize = tool === "eraser" ? ERASER_SIZE : THIN_BRUSH_SIZE;
 
       const pt = mapPt(e);
       ctx.beginPath();
       ctx.moveTo(last.x, last.y);
       ctx.lineTo(pt.x, pt.y);
-      ctx.strokeStyle = pState[pNum].color;
-      ctx.lineWidth = THIN_BRUSH_SIZE;
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = strokeSize;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.stroke();
@@ -1325,7 +1386,8 @@
     function finishPointer(e) {
       if (pState[pNum].pointers.has(e.pointerId)) {
         pState[pNum].pointers.delete(e.pointerId);
-        if (pState[pNum].tool === "brush" && !pState[pNum].submitted) {
+        const tool = pState[pNum].tool;
+        if ((tool === "brush" || tool === "eraser") && !pState[pNum].submitted) {
           saveSnapshot(pNum);
         }
       }
