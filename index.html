@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>🎨 Menggambar PID</title>
+  <title>🎨 Studio Menggambar PID & Guru</title>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     :root {
@@ -281,7 +281,11 @@
       100% { transform: scale(1); opacity: 1; }
     }
 
-    .theme-group { display: flex; flex-direction: column; gap: 8px; }
+    .theme-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+    }
 
     .theme-btn {
       text-align: left;
@@ -576,7 +580,7 @@
 
   <!-- ================= 1. PILIH HALAMAN AWAL ================= -->
   <section id="roleScreen">
-    <h1 class="hero-title">🎨 Menggambar Interaktif</h1>
+    <h1 class="hero-title">🎨 Lomba Menggambar Interaktif</h1>
     <p class="hero-sub">Pilih halaman sesuai perangkat yang digunakan. Halaman Siswa untuk Papan Interaktif Digital (PID), Halaman Guru untuk HP/Laptop.</p>
 
     <div class="role-grid">
@@ -621,7 +625,6 @@
       <div class="top-btns">
         <button class="btn-ghost" id="btnSoundSiswa" onclick="toggleSound()">🔊 Suara</button>
         <button class="btn-p1" onclick="toggleFullscreen()">⛶ Fullscreen</button>
-        <button class="btn-red" onclick="resetDataHasil()">🗑️ Reset Hasil</button>
         <button class="btn-ghost" onclick="backToRole()">🏠 Menu</button>
       </div>
     </div>
@@ -761,7 +764,12 @@
   const THEMES = [
     "Pemandangan Gunung",
     "Pemandangan Air Terjun",
-    "Pemandangan Pantai"
+    "Pemandangan Pantai",
+    "Pemandangan Danau",
+    "Pemandangan Hutan",
+    "Pemandangan Taman Bunga",
+    "Pemandangan Pelangi",
+    "Pemandangan Taman Bermain"
   ];
 
   const PALETTE = [
