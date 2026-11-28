@@ -8,7 +8,7 @@
   <style>
     :root {
       --bg: #070b14;
-      --surface: rgba(17, 25, 42, 0.9);
+      --surface: rgba(17, 25, 42, 0.92);
       --border: rgba(255, 255, 255, 0.13);
       --p1: #38bdf8;
       --p2: #f472b6;
@@ -53,7 +53,6 @@
     button:disabled { opacity: 0.48; cursor: not-allowed; }
 
     .btn-p1 { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #041826; box-shadow: 0 6px 18px rgba(56,189,248,0.28); }
-    .btn-p2 { background: linear-gradient(135deg, #db2777, #f472b6); color: #260616; box-shadow: 0 6px 18px rgba(244,114,182,0.28); }
     .btn-green { background: linear-gradient(135deg, #16a34a, #22c55e); color: #052e16; box-shadow: 0 6px 18px rgba(34,197,94,0.3); }
     .btn-gold { background: linear-gradient(135deg, #d97706, #fbbf24); color: #271700; box-shadow: 0 6px 18px rgba(251,191,36,0.28); }
     .btn-red { background: linear-gradient(135deg, #dc2626, #ef4444); box-shadow: 0 6px 18px rgba(239,68,68,0.28); }
@@ -117,6 +116,43 @@
     .role-icon { font-size: 48px; margin-bottom: 12px; }
     .role-card h3 { margin: 0 0 8px; font-size: 21px; }
     .role-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+    /* ================= TEACHER LOGIN MODAL ================= */
+    #guruLoginModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 60;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .login-card {
+      width: min(390px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+      animation: popUp 0.3s ease;
+    }
+
+    input[type="password"] {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: #0b111e;
+      color: #fff;
+      font-size: 15px;
+      margin: 10px 0 12px;
+      outline: none;
+    }
+    input[type="password"]:focus { border-color: var(--gold); }
 
     /* ================= SHARED TOPBAR ================= */
     .topbar {
@@ -427,36 +463,34 @@
       100% { transform: scale(1) rotate(0deg); opacity: 1; }
     }
 
-    /* ================= TEACHER VIEW ================= */
+    /* ================= TEACHER VIEW (NO IMAGE, NO BLINK) ================= */
     .guru-wrap {
-      max-width: 1180px;
+      max-width: 1120px;
       margin: 0 auto;
       padding: 20px;
     }
 
-    .guru-cards {
+    .guru-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
       margin-top: 16px;
     }
 
-    .guru-card {
+    .guru-item {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
+      border-radius: 16px;
       padding: 16px;
-      box-shadow: 0 12px 28px rgba(0,0,0,0.3);
-      animation: popUp 0.3s ease;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.25);
     }
 
-    .guru-card img {
-      width: 100%;
-      height: 200px;
-      object-fit: contain;
-      background: #fff;
-      border-radius: 10px;
-      margin: 10px 0 12px;
+    .guru-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
     .score-form { display: flex; gap: 8px; }
@@ -479,6 +513,7 @@
       border-radius: 999px;
       font-size: 11px;
       font-weight: 800;
+      white-space: nowrap;
     }
     .badge-wait { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251,191,36,0.45); }
     .badge-done { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34,197,94,0.45); }
@@ -489,6 +524,9 @@
   </style>
 </head>
 <body>
+
+  <!-- Audio BGM Loop Saat Menggambar -->
+  <audio id="drawBgm" src="sound.mp3" loop preload="auto"></audio>
 
   <!-- ================= 1. PILIH HALAMAN AWAL ================= -->
   <section id="roleScreen">
@@ -504,10 +542,24 @@
       <div class="role-card guru" onclick="openRole('guru')">
         <div class="role-icon">📱</div>
         <h3>Halaman Guru</h3>
-        <p>Pantau karya yang masuk setiap detik, beri nilai secara manual, dan kelola reset data sheet Hasil.</p>
+        <p>Masuk dengan password guru, pantau nama siswa yang selesai setiap detik tanpa kedip, dan input nilai secara manual.</p>
       </div>
     </div>
   </section>
+
+  <!-- Modal Password Halaman Guru -->
+  <div id="guruLoginModal" class="hidden">
+    <div class="login-card">
+      <h3 style="margin:0 0 6px; font-size:20px;">🔐 Login Halaman Guru</h3>
+      <div style="font-size:13px; color:var(--muted);">Masukkan password untuk membuka panel penilaian guru.</div>
+      <input type="password" id="guruPassInput" placeholder="Masukkan password..." onkeydown="if(event.key==='Enter') verifyGuruLogin()" />
+      <div id="guruLoginErr" style="color:#fca5a5; font-size:12px; min-height:18px; margin-bottom:8px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-ghost" onclick="closeGuruLogin()">Batal</button>
+        <button class="btn-gold" onclick="verifyGuruLogin()">Masuk</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ================= 2. HALAMAN SISWA (PID) ================= -->
   <section id="studentView" class="hidden">
@@ -656,14 +708,15 @@
         <span class="badge badge-done">● LIVE UPDATE 1s</span>
       </div>
 
-      <div class="guru-cards" id="guruList">
-        <p style="color:var(--muted);">Memuat data...</p>
+      <div class="guru-grid" id="guruList">
+        <p style="color:var(--muted);">Memuat daftar nama...</p>
       </div>
     </div>
   </section>
 
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkJcK4HRVg15IovhRRz0M1YFLg-n8u_VFfB8-rEi5d3PtF4FpqZfxcsQ6cjeWIV8l3TQ/exec";
+  const GURU_PASS = "muhec060802";
 
   const THEMES = [
     "Pemandangan Gunung",
@@ -685,6 +738,7 @@
   const THIN_BRUSH_SIZE = 3;
 
   let currentRole = null;
+  let guruAuthenticated = false;
   let selectedKelas = "";
   let siswaKelasList = [];
   let currentSessionId = "";
@@ -692,6 +746,7 @@
   let timerId = null;
   let scorePollId = null;
   let teacherPollId = null;
+  let isFetchingGuru = false;
   let lastGuruCount = 0;
   let soundOn = true;
 
@@ -700,13 +755,33 @@
     2: { nama: "", tema: "", color: "#0f172a", tool: "brush", submitted: false, scored: false, history: [], pointers: new Map() }
   };
 
-  // --- SOUND ENGINE ---
+  // --- SOUND ENGINE + SOUND.MP3 LOOP SAAT MENGGAMBAR ---
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   let actx = null;
+  const drawBgm = document.getElementById("drawBgm");
 
   function ensureAudio() {
     if (!actx) actx = new AudioCtx();
     if (actx.state === "suspended") actx.resume();
+  }
+
+  function startDrawSoundLoop() {
+    if (!soundOn) return;
+    drawBgm.loop = true;
+    drawBgm.play().catch(() => {});
+  }
+
+  function stopDrawSoundLoopIfFinished() {
+    const bothFinished = pState[1].submitted && pState[2].submitted;
+    if (bothFinished || timerSec <= 0) {
+      drawBgm.pause();
+      drawBgm.currentTime = 0;
+    }
+  }
+
+  function forceStopDrawSoundLoop() {
+    drawBgm.pause();
+    drawBgm.currentTime = 0;
   }
 
   function toggleSound() {
@@ -714,7 +789,14 @@
     const label = soundOn ? "🔊 Suara" : "🔇 Bisukan";
     document.getElementById("btnSoundSiswa").innerText = label;
     document.getElementById("btnSoundGuru").innerText = label;
-    if (soundOn) { ensureAudio(); sfx("click"); }
+    if (!soundOn) {
+      drawBgm.pause();
+    } else {
+      ensureAudio();
+      sfx("click");
+      const inDrawing = !document.getElementById("arenaSesi").classList.contains("hidden") && !(pState[1].submitted && pState[2].submitted);
+      if (inDrawing) startDrawSoundLoop();
+    }
   }
 
   function sfx(type) {
@@ -763,25 +845,57 @@
     }
   }
 
-  // --- ROLE NAVIGATION ---
+  // --- ROLE & GURU PASSWORD LOGIN ---
   function openRole(role) {
     sfx("click");
-    currentRole = role;
-    document.getElementById("roleScreen").classList.add("hidden");
-
     if (role === "siswa") {
+      currentRole = "siswa";
+      document.getElementById("roleScreen").classList.add("hidden");
       document.getElementById("studentView").classList.remove("hidden");
       loadKelas();
-    } else {
-      document.getElementById("teacherView").classList.remove("hidden");
-      loadGuruData();
-      clearInterval(teacherPollId);
-      teacherPollId = setInterval(loadGuruData, 1000);
+      return;
     }
+
+    if (guruAuthenticated) {
+      enterTeacherView();
+    } else {
+      document.getElementById("guruPassInput").value = "";
+      document.getElementById("guruLoginErr").innerText = "";
+      document.getElementById("guruLoginModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("guruPassInput").focus(), 50);
+    }
+  }
+
+  function closeGuruLogin() {
+    sfx("click");
+    document.getElementById("guruLoginModal").classList.add("hidden");
+  }
+
+  function verifyGuruLogin() {
+    const val = document.getElementById("guruPassInput").value;
+    if (val === GURU_PASS) {
+      guruAuthenticated = true;
+      document.getElementById("guruLoginModal").classList.add("hidden");
+      sfx("bell");
+      enterTeacherView();
+    } else {
+      sfx("click");
+      document.getElementById("guruLoginErr").innerText = "Password salah! Coba lagi.";
+    }
+  }
+
+  function enterTeacherView() {
+    currentRole = "guru";
+    document.getElementById("roleScreen").classList.add("hidden");
+    document.getElementById("teacherView").classList.remove("hidden");
+    loadGuruData();
+    clearInterval(teacherPollId);
+    teacherPollId = setInterval(loadGuruData, 1000);
   }
 
   function backToRole() {
     sfx("click");
+    forceStopDrawSoundLoop();
     clearInterval(timerId);
     clearInterval(scorePollId);
     clearInterval(teacherPollId);
@@ -792,6 +906,7 @@
 
   // --- STEP 1: PILIH KELAS ---
   function loadKelas() {
+    forceStopDrawSoundLoop();
     document.getElementById("panelKelas").classList.remove("hidden");
     document.getElementById("panelPrep").classList.add("hidden");
     document.getElementById("arenaSesi").classList.add("hidden");
@@ -838,6 +953,7 @@
 
   function backToKelas() {
     sfx("click");
+    forceStopDrawSoundLoop();
     clearInterval(timerId);
     clearInterval(scorePollId);
     loadKelas();
@@ -956,6 +1072,7 @@
   function mulaiSesiMenggambar() {
     if (!pState[1].tema || !pState[2].tema) return;
     sfx("bell");
+    startDrawSoundLoop();
 
     currentSessionId = `${selectedKelas}-${Date.now()}`;
     timerSec = 300;
@@ -996,6 +1113,7 @@
       }
       if (timerSec <= 0) {
         clearInterval(timerId);
+        forceStopDrawSoundLoop();
         document.getElementById("timerPill").classList.remove("danger");
         if (!pState[1].submitted) selesaiSesi(1);
         if (!pState[2].submitted) selesaiSesi(2);
@@ -1189,7 +1307,6 @@
     canvas.onpointercancel = finishPointer;
   }
 
-  // Cat tumpah di dalam garis tertutup
   function floodFillEnclosed(ctx, startX, startY, hex) {
     const w = ctx.canvas.width, h = ctx.canvas.height;
     if (startX < 0 || startX >= w || startY < 0 || startY >= h) return;
@@ -1204,8 +1321,6 @@
     const fB = parseInt(hex.slice(5, 7), 16);
 
     if (Math.abs(sR - fR) < 8 && Math.abs(sG - fG) < 8 && Math.abs(sB - fB) < 8) return;
-
-    // Jika titik awal berada tepat di garis pembatas gelap/berwarna, tahan agar tidak menembus keluar
     if (sR < 210 || sG < 210 || sB < 210) return;
 
     const visited = new Uint8Array(w * h);
@@ -1223,7 +1338,6 @@
       const idx = pIdx * 4;
       const r = d[idx], g = d[idx + 1], b = d[idx + 2];
 
-      // Berhenti pada garis batas yang lebih gelap (spidol)
       if (r < 215 || g < 215 || b < 215) continue;
 
       d[idx] = fR;
@@ -1242,11 +1356,13 @@
     if (pState[pNum].submitted) return;
     sfx("bell");
     pState[pNum].submitted = true;
+    stopDrawSoundLoopIfFinished();
+
     document.getElementById(`btnSelesai${pNum}`).disabled = true;
     document.getElementById(`overlay${pNum}`).style.display = "flex";
 
     const canvas = document.getElementById(`canvas${pNum}`);
-    const imgBase64 = canvas.toDataURL("image/jpeg", 0.42);
+    const imgBase64 = canvas.toDataURL("image/jpeg", 0.4);
 
     fetch(SCRIPT_URL, {
       method: "POST",
@@ -1304,6 +1420,7 @@
 
   function lanjutSesiBerikutnya() {
     sfx("click");
+    forceStopDrawSoundLoop();
     clearInterval(timerId);
     clearInterval(scorePollId);
     document.getElementById("timerPill").classList.remove("danger");
@@ -1313,16 +1430,16 @@
     acakPemain();
   }
 
-  // --- HALAMAN GURU (LIVE 1 DETIK + SUBMIT NILAI) ---
+  // --- HALAMAN GURU (NAMA SAJA, ANTI KEDIP, LIVE 1s) ---
   function loadGuruData() {
-    const activeEl = document.activeElement;
-    if (activeEl && activeEl.tagName === "INPUT" && activeEl.type === "number") return;
+    if (isFetchingGuru) return;
+    isFetchingGuru = true;
 
     fetch(`${SCRIPT_URL}?action=getHasil`)
       .then(r => r.json())
       .then(res => {
         if (res.status !== "success") return;
-        const rows = res.data || [];
+        const rows = Array.isArray(res.data) ? res.data : [];
         if (rows.length > lastGuruCount && lastGuruCount !== 0) {
           sfx("bell");
         }
@@ -1330,42 +1447,84 @@
 
         const container = document.getElementById("guruList");
         if (rows.length === 0) {
-          container.innerHTML = '<p style="color:var(--muted);">Belum ada data di sheet Hasil.</p>';
+          container.innerHTML = '<p style="color:var(--muted);">Belum ada siswa yang selesai menggambar.</p>';
           return;
         }
 
-        container.innerHTML = "";
-        [...rows].reverse().forEach(item => {
+        const emptyMsg = container.querySelector("p");
+        if (emptyMsg) emptyMsg.remove();
+
+        const ordered = [...rows].reverse();
+        const activeIds = new Set();
+
+        ordered.forEach(item => {
+          const cardId = `guru-card-${item.rowIndex}`;
+          activeIds.add(cardId);
+
           const isAbsent = item.status === "Tidak Hadir";
           const isDone = item.status === "Selesai";
           const badgeCls = isAbsent ? "badge-absent" : (isDone ? "badge-done" : "badge-wait");
 
-          const card = document.createElement("div");
-          card.className = "guru-card";
-          card.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <div>
-                <div style="font-size:18px; font-weight:900;">${item.nama}</div>
-                <div style="font-size:12px; color:var(--muted);">${item.kelas.replace("_", " ")} • ${item.tema}</div>
+          let card = document.getElementById(cardId);
+          if (!card) {
+            card = document.createElement("div");
+            card.id = cardId;
+            card.className = "guru-item";
+            card.innerHTML = `
+              <div class="guru-head">
+                <div>
+                  <div class="g-nama" style="font-size:18px; font-weight:900;"></div>
+                  <div class="g-meta" style="font-size:12px; color:var(--muted); margin-top:2px;"></div>
+                </div>
+                <span class="badge g-badge"></span>
               </div>
-              <span class="badge ${badgeCls}">${item.status}</span>
-            </div>
-            ${item.gambar ? `<img src="${item.gambar}" alt="Gambar ${item.nama}" />` : `<div style="padding:24px; text-align:center; background:rgba(255,255,255,0.04); border-radius:10px; margin:10px 0 12px; color:var(--muted);">Status: ${item.status}</div>`}
-            <div class="score-form">
-              <input type="number" id="nilai-${item.rowIndex}" min="0" max="100" placeholder="Nilai" value="${isAbsent ? "" : item.nilai}" ${isAbsent ? "disabled" : ""} />
-              <button class="btn-green" id="sub-${item.rowIndex}" onclick="submitNilaiGuru(${item.rowIndex})" ${isAbsent ? "disabled" : ""}>Submit</button>
-            </div>
-          `;
-          container.appendChild(card);
+              <div class="score-form">
+                <input type="number" class="g-input" min="0" max="100" placeholder="Nilai" />
+                <button class="btn-green g-btn">Submit</button>
+              </div>
+            `;
+            const inp = card.querySelector(".g-input");
+            const btn = card.querySelector(".g-btn");
+            btn.onclick = () => submitNilaiGuru(item.rowIndex, inp, btn);
+            container.appendChild(card);
+          }
+
+          card.querySelector(".g-nama").innerText = item.nama;
+          card.querySelector(".g-meta").innerText = `${item.kelas.replace("_", " ")} • ${item.tema}`;
+
+          const badge = card.querySelector(".g-badge");
+          badge.className = `badge g-badge ${badgeCls}`;
+          badge.innerText = item.status;
+
+          const inp = card.querySelector(".g-input");
+          const btn = card.querySelector(".g-btn");
+
+          // Jangan timpa nilai yang sedang diketik guru di input tersebut
+          if (document.activeElement !== inp) {
+            const desiredVal = isAbsent ? "" : item.nilai;
+            if (inp.value !== desiredVal && item.nilai !== "") {
+              inp.value = desiredVal;
+            }
+          }
+
+          inp.disabled = isAbsent;
+          btn.disabled = isAbsent || btn.dataset.sending === "1";
         });
+
+        // Hapus kartu jika data di sheet telah direset
+        Array.from(container.children).forEach(child => {
+          if (child.id && !activeIds.has(child.id)) {
+            child.remove();
+          }
+        });
+      })
+      .finally(() => {
+        isFetchingGuru = false;
       });
   }
 
-  function submitNilaiGuru(rowIndex) {
-    const inp = document.getElementById(`nilai-${rowIndex}`);
-    const btn = document.getElementById(`sub-${rowIndex}`);
+  function submitNilaiGuru(rowIndex, inp, btn) {
     const val = inp.value.trim();
-
     if (val === "") {
       alert("Isi nilai terlebih dahulu.");
       inp.focus();
@@ -1373,6 +1532,7 @@
     }
 
     sfx("click");
+    btn.dataset.sending = "1";
     btn.disabled = true;
     btn.innerText = "...";
 
@@ -1389,6 +1549,7 @@
       loadGuruData();
     })
     .finally(() => {
+      btn.dataset.sending = "0";
       btn.disabled = false;
       btn.innerText = "Submit";
     });
@@ -1406,7 +1567,10 @@
     .then(() => {
       lastGuruCount = 0;
       alert('Data sheet "Hasil" berhasil direset.');
-      if (currentRole === "guru") loadGuruData();
+      if (currentRole === "guru") {
+        document.getElementById("guruList").innerHTML = '<p style="color:var(--muted);">Belum ada siswa yang selesai menggambar.</p>';
+        loadGuruData();
+      }
     });
   }
 
@@ -1418,11 +1582,6 @@
     } else {
       document.exitFullscreen?.();
     }
-  }
-
-  const urlRole = new URLSearchParams(window.location.search).get("role");
-  if (urlRole === "guru") {
-    openRole("guru");
   }
 </script>
 </body>
