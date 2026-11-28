@@ -345,6 +345,7 @@
     .p-name { font-size: 16px; font-weight: 900; }
     .p-theme { font-size: 11px; color: var(--gold); font-weight: 700; }
 
+    /* Toolbar Warna & Alat di Bawah Canvas */
     .p-tools {
       display: flex;
       align-items: center;
@@ -354,7 +355,7 @@
       border: 1px solid rgba(255,255,255,0.08);
       padding: 6px 8px;
       border-radius: 12px;
-      margin-bottom: 8px;
+      margin-top: 8px;
     }
 
     .color-dot {
@@ -393,6 +394,49 @@
       color: #fde68a;
     }
 
+    /* Status / Nilai Banner di Atas Canvas (Tidak Menutupi Gambar) */
+    .status-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      margin-bottom: 8px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .status-banner.scored {
+      background: rgba(20, 83, 45, 0.42);
+      border-color: rgba(74, 222, 128, 0.55);
+    }
+
+    .status-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fde68a;
+    }
+
+    .status-banner.scored .status-label {
+      color: #bbf7d0;
+    }
+
+    .final-score-inline {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 4px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background-image: linear-gradient(135deg, #4ade80, #38bdf8, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: popScore 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
     .canvas-box {
       flex: 1;
       background: #ffffff;
@@ -403,6 +447,10 @@
       width: 100%;
     }
 
+    .canvas-box.locked {
+      box-shadow: inset 0 0 0 3px rgba(34, 197, 94, 0.65);
+    }
+
     canvas {
       display: block;
       width: 100%;
@@ -410,6 +458,10 @@
       touch-action: none;
       cursor: crosshair;
       background: #ffffff;
+    }
+
+    canvas.locked {
+      cursor: default;
     }
 
     .splash-fx {
@@ -428,47 +480,9 @@
       100% { opacity: 0; transform: translate(-50%, -50%) scale(3.4); }
     }
 
-    .wait-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(7, 11, 20, 0.93);
-      backdrop-filter: blur(8px);
-      display: none;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      padding: 18px;
-      z-index: 15;
-      animation: fadeIn 0.3s ease;
-    }
-
-    .loader-ring {
-      width: 52px;
-      height: 52px;
-      border: 5px solid rgba(255,255,255,0.14);
-      border-top-color: var(--gold);
-      border-radius: 50%;
-      animation: spin 0.95s linear infinite;
-      margin-bottom: 14px;
-    }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .final-score {
-      font-size: 74px;
-      font-weight: 900;
-      line-height: 1.05;
-      margin: 8px 0 14px;
-      background: linear-gradient(135deg, #4ade80, #38bdf8, #fbbf24);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      animation: popScore 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
     @keyframes popScore {
-      0% { transform: scale(0.2) rotate(-8deg); opacity: 0; }
-      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
     }
 
     .session-next-bar {
@@ -558,6 +572,7 @@
 <body>
 
   <audio id="drawBgm" src="sound.mp3" loop preload="auto"></audio>
+  <audio id="yeySfx" src="yey.mp3" preload="auto"></audio>
 
   <!-- ================= 1. PILIH HALAMAN AWAL ================= -->
   <section id="roleScreen">
@@ -568,7 +583,7 @@
       <div class="role-card" onclick="openRole('siswa')">
         <div class="role-icon">🖥️</div>
         <h3>Halaman Siswa</h3>
-        <p>Tampilan PID 2 pemain per sesi, acak peserta per kelas, skip siswa tidak hadir, pilih tema pemandangan, timer 5 menit, dan nilai langsung.</p>
+        <p>Tampilan PID 2 pemain per sesi, acak peserta per kelas, skip siswa tidak hadir, pilih tema pemandangan, timer 4 menit, dan nilai langsung.</p>
       </div>
       <div class="role-card guru" onclick="openRole('guru')">
         <div class="role-icon">📱</div>
@@ -601,7 +616,7 @@
       </div>
       <div class="timer-pill" id="timerPill">
         <span>⏱️</span>
-        <span id="timerText">05:00</span>
+        <span id="timerText">04:00</span>
       </div>
       <div class="top-btns">
         <button class="btn-ghost" id="btnSoundSiswa" onclick="toggleSound()">🔊 Suara</button>
@@ -655,7 +670,7 @@
 
       <div style="margin-top:16px; display:flex; justify-content:flex-end;">
         <button id="btnMulaiSesi" class="btn-green" style="padding:13px 24px; font-size:15px;" disabled onclick="mulaiSesiMenggambar()">
-          ▶️ Mulai Sesi (5 Menit)
+          ▶️ Mulai Sesi (4 Menit)
         </button>
       </div>
     </div>
@@ -671,16 +686,14 @@
             </div>
             <button class="btn-green" id="btnSelesai1" onclick="selesaiSesi(1)">✅ Saya Selesai</button>
           </div>
-          <div class="p-tools" id="tools1"></div>
+          <div class="status-banner hidden" id="banner1">
+            <span class="status-label" id="statusText1">Sedang dinilai</span>
+            <span class="final-score-inline hidden" id="finalScore1"></span>
+          </div>
           <div class="canvas-box" id="cbox1">
             <canvas id="canvas1"></canvas>
-            <div class="wait-overlay" id="overlay1">
-              <div class="loader-ring" id="loader1"></div>
-              <h3 id="ovTitle1" style="margin:0;">Sedang dinilai</h3>
-              <p id="ovSub1" style="color:var(--muted); font-size:13px; margin:6px 0 0;">Menampilkan nilai otomatis saat guru menekan Submit</p>
-              <div class="final-score" id="finalScore1" style="display:none;"></div>
-            </div>
           </div>
+          <div class="p-tools" id="tools1"></div>
         </div>
 
         <div class="player-col p2">
@@ -691,16 +704,14 @@
             </div>
             <button class="btn-green" id="btnSelesai2" onclick="selesaiSesi(2)">✅ Saya Selesai</button>
           </div>
-          <div class="p-tools" id="tools2"></div>
+          <div class="status-banner hidden" id="banner2">
+            <span class="status-label" id="statusText2">Sedang dinilai</span>
+            <span class="final-score-inline hidden" id="finalScore2"></span>
+          </div>
           <div class="canvas-box" id="cbox2">
             <canvas id="canvas2"></canvas>
-            <div class="wait-overlay" id="overlay2">
-              <div class="loader-ring" id="loader2"></div>
-              <h3 id="ovTitle2" style="margin:0;">Sedang dinilai</h3>
-              <p id="ovSub2" style="color:var(--muted); font-size:13px; margin:6px 0 0;">Menampilkan nilai otomatis saat guru menekan Submit</p>
-              <div class="final-score" id="finalScore2" style="display:none;"></div>
-            </div>
           </div>
+          <div class="p-tools" id="tools2"></div>
         </div>
       </div>
 
@@ -745,6 +756,7 @@
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkJcK4HRVg15IovhRRz0M1YFLg-n8u_VFfB8-rEi5d3PtF4FpqZfxcsQ6cjeWIV8l3TQ/exec";
   const GURU_PASS = "muhec060802";
+  const SESSION_DURATION_SEC = 240;
 
   const THEMES = [
     "Pemandangan Gunung",
@@ -769,7 +781,7 @@
   let guruAuthenticated = false;
   let selectedKelas = "";
   let siswaKelasList = [];
-  let timerSec = 300;
+  let timerSec = SESSION_DURATION_SEC;
   let timerId = null;
   let scorePollId = null;
   let teacherPollId = null;
@@ -782,10 +794,11 @@
     2: { nama: "", tema: "", color: "#0f172a", tool: "brush", submitted: false, scored: false, history: [], pointers: new Map() }
   };
 
-  // --- SOUND ENGINE + SOUND.MP3 LOOP SAAT MENGGAMBAR ---
+  // --- SOUND ENGINE + SOUND.MP3 LOOP + YEY.MP3 SEKALI ---
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   let actx = null;
   const drawBgm = document.getElementById("drawBgm");
+  const yeySfx = document.getElementById("yeySfx");
 
   function ensureAudio() {
     if (!actx) actx = new AudioCtx();
@@ -811,6 +824,14 @@
     drawBgm.currentTime = 0;
   }
 
+  function playYeyOnce() {
+    if (!soundOn) return;
+    yeySfx.loop = false;
+    yeySfx.pause();
+    yeySfx.currentTime = 0;
+    yeySfx.play().catch(() => {});
+  }
+
   function toggleSound() {
     soundOn = !soundOn;
     const label = soundOn ? "🔊 Suara" : "🔇 Bisukan";
@@ -818,6 +839,7 @@
     document.getElementById("btnSoundGuru").innerText = label;
     if (!soundOn) {
       drawBgm.pause();
+      yeySfx.pause();
     } else {
       ensureAudio();
       sfx("click");
@@ -858,16 +880,6 @@
         g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
         o.connect(g); g.connect(actx.destination);
         o.start(now + idx * 0.08); o.stop(now + idx * 0.08 + 0.22);
-      });
-    } else if (type === "score") {
-      [587.33, 783.99, 987.77, 1174.66].forEach((f, idx) => {
-        const o = actx.createOscillator(), g = actx.createGain();
-        o.type = "triangle";
-        o.frequency.setValueAtTime(f, now + idx * 0.1);
-        g.gain.setValueAtTime(0.15, now + idx * 0.1);
-        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.3);
-        o.connect(g); g.connect(actx.destination);
-        o.start(now + idx * 0.1); o.stop(now + idx * 0.1 + 0.3);
       });
     }
   }
@@ -1069,13 +1081,13 @@
     document.getElementById("btnMulaiSesi").disabled = !ready;
   }
 
-  // --- STEP 3: MULAI SESI MENGGAMBAR (5 MENIT) ---
+  // --- STEP 3: MULAI SESI MENGGAMBAR (4 MENIT) ---
   function mulaiSesiMenggambar() {
     if (!pState[1].tema || !pState[2].tema) return;
     sfx("bell");
     startDrawSoundLoop();
 
-    timerSec = 300;
+    timerSec = SESSION_DURATION_SEC;
     document.getElementById("sessionNextBar").classList.add("hidden");
 
     [1, 2].forEach(n => {
@@ -1087,11 +1099,18 @@
       document.getElementById(`drawName${n}`).innerText = pState[n].nama;
       document.getElementById(`drawTheme${n}`).innerText = `Tema: ${pState[n].tema}`;
       document.getElementById(`btnSelesai${n}`).disabled = false;
-      document.getElementById(`overlay${n}`).style.display = "none";
-      document.getElementById(`loader${n}`).style.display = "block";
-      document.getElementById(`ovTitle${n}`).innerText = "Sedang dinilai";
-      document.getElementById(`ovSub${n}`).innerText = "Menampilkan nilai otomatis saat guru menekan Submit";
-      document.getElementById(`finalScore${n}`).style.display = "none";
+
+      const banner = document.getElementById(`banner${n}`);
+      banner.classList.add("hidden");
+      banner.classList.remove("scored");
+      document.getElementById(`statusText${n}`).innerText = "Sedang dinilai";
+
+      const sc = document.getElementById(`finalScore${n}`);
+      sc.innerText = "";
+      sc.classList.add("hidden");
+
+      document.getElementById(`cbox${n}`).classList.remove("locked");
+      document.getElementById(`canvas${n}`).classList.remove("locked");
     });
 
     document.getElementById("panelPrep").classList.add("hidden");
@@ -1125,8 +1144,9 @@
   }
 
   function updateTimerDisplay() {
-    const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
-    const s = String(timerSec % 60).padStart(2, "0");
+    const safeSec = Math.max(0, timerSec);
+    const m = String(Math.floor(safeSec / 60)).padStart(2, "0");
+    const s = String(safeSec % 60).padStart(2, "0");
     document.getElementById("timerText").innerText = `${m}:${s}`;
   }
 
@@ -1351,7 +1371,7 @@
     ctx.putImageData(img, 0, 0);
   }
 
-  // --- SELESAI MENGGAMBAR & TUNGGU GURU ---
+  // --- SELESAI MENGGAMBAR & TAMPILKAN NILAI TANPA MENUTUPI CANVAS ---
   function selesaiSesi(pNum) {
     if (pState[pNum].submitted) return;
     sfx("bell");
@@ -1359,7 +1379,12 @@
     stopDrawSoundLoopIfFinished();
 
     document.getElementById(`btnSelesai${pNum}`).disabled = true;
-    document.getElementById(`overlay${pNum}`).style.display = "flex";
+    document.getElementById(`cbox${pNum}`).classList.add("locked");
+    document.getElementById(`canvas${pNum}`).classList.add("locked");
+
+    const banner = document.getElementById(`banner${pNum}`);
+    banner.classList.remove("hidden");
+    document.getElementById(`statusText${pNum}`).innerText = "Sedang dinilai";
 
     fetch(SCRIPT_URL, {
       method: "POST",
@@ -1370,7 +1395,7 @@
         tema: pState[pNum].tema
       })
     }).catch(() => {
-      document.getElementById(`ovSub${pNum}`).innerText = "Gagal mengirim ke server, coba lagi.";
+      document.getElementById(`statusText${pNum}`).innerText = "Gagal mengirim ke server";
     });
 
     if (pState[1].submitted && pState[2].submitted) {
@@ -1406,15 +1431,16 @@
 
             if (match) {
               pState[n].scored = true;
-              document.getElementById(`loader${n}`).style.display = "none";
-              document.getElementById(`ovTitle${n}`).innerText = "🎉 Nilai dari Guru";
-              document.getElementById(`ovSub${n}`).innerText = `${pState[n].nama} • ${pState[n].tema}`;
+              const banner = document.getElementById(`banner${n}`);
+              banner.classList.remove("hidden");
+              banner.classList.add("scored");
+              document.getElementById(`statusText${n}`).innerText = "🎉 Nilai dari Guru";
 
               const sc = document.getElementById(`finalScore${n}`);
               sc.innerText = match.nilai;
-              sc.style.display = "block";
+              sc.classList.remove("hidden");
 
-              sfx("score");
+              playYeyOnce();
               confetti({
                 particleCount: 95,
                 spread: 70,
@@ -1431,11 +1457,13 @@
   function lanjutSesiBerikutnya() {
     sfx("click");
     forceStopDrawSoundLoop();
+    yeySfx.pause();
+    yeySfx.currentTime = 0;
     clearInterval(timerId);
     clearInterval(scorePollId);
     document.getElementById("sessionNextBar").classList.add("hidden");
     document.getElementById("timerPill").classList.remove("danger");
-    document.getElementById("timerText").innerText = "05:00";
+    document.getElementById("timerText").innerText = "04:00";
     document.getElementById("arenaSesi").classList.add("hidden");
     document.getElementById("panelPrep").classList.remove("hidden");
     acakPemain();
@@ -1554,7 +1582,6 @@
       })
     })
     .then(() => {
-      sfx("score");
       loadGuruData();
     })
     .finally(() => {
