@@ -463,16 +463,17 @@
       100% { transform: scale(1) rotate(0deg); opacity: 1; }
     }
 
-    /* ================= TEACHER VIEW (NO IMAGE, NO BLINK) ================= */
+    /* ================= TEACHER VIEW (COMPACT, NO IMAGE) ================= */
     .guru-wrap {
       max-width: 1120px;
       margin: 0 auto;
       padding: 20px;
+      overflow-x: hidden;
     }
 
     .guru-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 14px;
       margin-top: 16px;
     }
@@ -483,6 +484,7 @@
       border-radius: 16px;
       padding: 16px;
       box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+      min-width: 0;
     }
 
     .guru-head {
@@ -493,10 +495,24 @@
       margin-bottom: 12px;
     }
 
+    .g-nama {
+      font-size: 18px;
+      font-weight: 900;
+      overflow-wrap: anywhere;
+    }
+
+    .g-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
+
     .score-form { display: flex; gap: 8px; }
 
     input[type="number"] {
       flex: 1;
+      min-width: 0;
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid rgba(255,255,255,0.18);
@@ -525,7 +541,6 @@
 </head>
 <body>
 
-  <!-- Audio BGM Loop Saat Menggambar -->
   <audio id="drawBgm" src="sound.mp3" loop preload="auto"></audio>
 
   <!-- ================= 1. PILIH HALAMAN AWAL ================= -->
@@ -603,7 +618,6 @@
       </div>
 
       <div class="prep-grid">
-        <!-- Pemain 1 -->
         <div class="pick-box p1">
           <div class="slot-head">
             <span style="font-size:12px; color:var(--p1); font-weight:800;">PESERTA 1 (KIRI)</span>
@@ -613,7 +627,6 @@
           <div class="theme-group" id="themes1"></div>
         </div>
 
-        <!-- Pemain 2 -->
         <div class="pick-box p2">
           <div class="slot-head">
             <span style="font-size:12px; color:var(--p2); font-weight:800;">PESERTA 2 (KANAN)</span>
@@ -633,7 +646,6 @@
 
     <!-- Step C: Arena Menggambar 2 Pemain -->
     <div class="split-arena hidden" id="arenaSesi">
-      <!-- P1 -->
       <div class="player-col p1">
         <div class="p-head">
           <div class="p-info">
@@ -650,7 +662,7 @@
           <canvas id="canvas1"></canvas>
           <div class="wait-overlay" id="overlay1">
             <div class="loader-ring" id="loader1"></div>
-            <h3 id="ovTitle1" style="margin:0;">Tunggu guru menilai</h3>
+            <h3 id="ovTitle1" style="margin:0;">Sedang dinilai</h3>
             <p id="ovSub1" style="color:var(--muted); font-size:13px; margin:6px 0 0;">Menampilkan nilai otomatis saat guru menekan Submit</p>
             <div class="final-score" id="finalScore1" style="display:none;"></div>
             <button class="btn-gold hidden" id="btnNext1" onclick="lanjutSesiBerikutnya()">🎲 Acak Sesi Selanjutnya</button>
@@ -658,7 +670,6 @@
         </div>
       </div>
 
-      <!-- P2 -->
       <div class="player-col p2">
         <div class="p-head">
           <div class="p-info">
@@ -675,7 +686,7 @@
           <canvas id="canvas2"></canvas>
           <div class="wait-overlay" id="overlay2">
             <div class="loader-ring" id="loader2"></div>
-            <h3 id="ovTitle2" style="margin:0;">Tunggu guru menilai</h3>
+            <h3 id="ovTitle2" style="margin:0;">Sedang dinilai</h3>
             <p id="ovSub2" style="color:var(--muted); font-size:13px; margin:6px 0 0;">Menampilkan nilai otomatis saat guru menekan Submit</p>
             <div class="final-score" id="finalScore2" style="display:none;"></div>
             <button class="btn-gold hidden" id="btnNext2" onclick="lanjutSesiBerikutnya()">🎲 Acak Sesi Selanjutnya</button>
@@ -741,7 +752,6 @@
   let guruAuthenticated = false;
   let selectedKelas = "";
   let siswaKelasList = [];
-  let currentSessionId = "";
   let timerSec = 300;
   let timerId = null;
   let scorePollId = null;
@@ -1004,7 +1014,6 @@
       method: "POST",
       body: JSON.stringify({
         action: "skipSiswa",
-        idSesi: currentSessionId || ("SESI-" + Date.now()),
         kelas: selectedKelas,
         nama: absentName,
         tema: pState[pNum].tema || "-"
@@ -1028,7 +1037,6 @@
       method: "POST",
       body: JSON.stringify({
         action: "skipSiswa",
-        idSesi: currentSessionId,
         kelas: selectedKelas,
         nama: absentName,
         tema: pState[pNum].tema || "-"
@@ -1074,7 +1082,6 @@
     sfx("bell");
     startDrawSoundLoop();
 
-    currentSessionId = `${selectedKelas}-${Date.now()}`;
     timerSec = 300;
 
     [1, 2].forEach(n => {
@@ -1088,7 +1095,7 @@
       document.getElementById(`btnSelesai${n}`).disabled = false;
       document.getElementById(`overlay${n}`).style.display = "none";
       document.getElementById(`loader${n}`).style.display = "block";
-      document.getElementById(`ovTitle${n}`).innerText = "Tunggu guru menilai";
+      document.getElementById(`ovTitle${n}`).innerText = "Sedang dinilai";
       document.getElementById(`ovSub${n}`).innerText = "Menampilkan nilai otomatis saat guru menekan Submit";
       document.getElementById(`finalScore${n}`).style.display = "none";
       document.getElementById(`btnNext${n}`).classList.add("hidden");
@@ -1362,13 +1369,12 @@
     document.getElementById(`overlay${pNum}`).style.display = "flex";
 
     const canvas = document.getElementById(`canvas${pNum}`);
-    const imgBase64 = canvas.toDataURL("image/jpeg", 0.4);
+    const imgBase64 = canvas.toDataURL("image/jpeg", 0.35);
 
     fetch(SCRIPT_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "submitGambar",
-        idSesi: currentSessionId,
         kelas: selectedKelas,
         nama: pState[pNum].nama,
         tema: pState[pNum].tema,
@@ -1391,28 +1397,36 @@
       .then(res => {
         if (res.status !== "success" || !Array.isArray(res.data)) return;
 
-        res.data.forEach(item => {
-          if (item.idSesi === currentSessionId && item.status === "Selesai" && item.nilai !== "") {
-            [1, 2].forEach(n => {
-              if (pState[n].nama === item.nama && !pState[n].scored) {
-                pState[n].scored = true;
-                document.getElementById(`loader${n}`).style.display = "none";
-                document.getElementById(`ovTitle${n}`).innerText = "🎉 Nilai dari Guru";
-                document.getElementById(`ovSub${n}`).innerText = `${pState[n].nama} • ${pState[n].tema}`;
+        const reversed = [...res.data].reverse();
 
-                const sc = document.getElementById(`finalScore${n}`);
-                sc.innerText = item.nilai;
-                sc.style.display = "block";
-                document.getElementById(`btnNext${n}`).classList.remove("hidden");
+        [1, 2].forEach(n => {
+          if (pState[n].submitted && !pState[n].scored) {
+            const match = reversed.find(item =>
+              item.kelas === selectedKelas &&
+              item.nama === pState[n].nama &&
+              item.tema === pState[n].tema &&
+              item.status === "Selesai" &&
+              item.nilai !== ""
+            );
 
-                sfx("score");
-                confetti({
-                  particleCount: 95,
-                  spread: 70,
-                  origin: { x: n === 1 ? 0.25 : 0.75, y: 0.6 }
-                });
-              }
-            });
+            if (match) {
+              pState[n].scored = true;
+              document.getElementById(`loader${n}`).style.display = "none";
+              document.getElementById(`ovTitle${n}`).innerText = "🎉 Nilai dari Guru";
+              document.getElementById(`ovSub${n}`).innerText = `${pState[n].nama} • ${pState[n].tema}`;
+
+              const sc = document.getElementById(`finalScore${n}`);
+              sc.innerText = match.nilai;
+              sc.style.display = "block";
+              document.getElementById(`btnNext${n}`).classList.remove("hidden");
+
+              sfx("score");
+              confetti({
+                particleCount: 95,
+                spread: 70,
+                origin: { x: n === 1 ? 0.25 : 0.75, y: 0.6 }
+              });
+            }
           }
         });
       });
@@ -1430,7 +1444,7 @@
     acakPemain();
   }
 
-  // --- HALAMAN GURU (NAMA SAJA, ANTI KEDIP, LIVE 1s) ---
+  // --- HALAMAN GURU (NAMA SAJA, TANPA DATA GAMBAR, ANTI KEDIP, LIVE 1s) ---
   function loadGuruData() {
     if (isFetchingGuru) return;
     isFetchingGuru = true;
@@ -1473,8 +1487,8 @@
             card.innerHTML = `
               <div class="guru-head">
                 <div>
-                  <div class="g-nama" style="font-size:18px; font-weight:900;"></div>
-                  <div class="g-meta" style="font-size:12px; color:var(--muted); margin-top:2px;"></div>
+                  <div class="g-nama"></div>
+                  <div class="g-meta"></div>
                 </div>
                 <span class="badge g-badge"></span>
               </div>
@@ -1499,7 +1513,6 @@
           const inp = card.querySelector(".g-input");
           const btn = card.querySelector(".g-btn");
 
-          // Jangan timpa nilai yang sedang diketik guru di input tersebut
           if (document.activeElement !== inp) {
             const desiredVal = isAbsent ? "" : item.nilai;
             if (inp.value !== desiredVal && item.nilai !== "") {
@@ -1511,7 +1524,6 @@
           btn.disabled = isAbsent || btn.dataset.sending === "1";
         });
 
-        // Hapus kartu jika data di sheet telah direset
         Array.from(container.children).forEach(child => {
           if (child.id && !activeIds.has(child.id)) {
             child.remove();
