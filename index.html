@@ -576,14 +576,14 @@
 
   <!-- ================= 1. PILIH HALAMAN AWAL ================= -->
   <section id="roleScreen">
-    <h1 class="hero-title">Menggambar Interaktif</h1>
+    <h1 class="hero-title">🎨 Lomba Menggambar Interaktif</h1>
     <p class="hero-sub">Pilih halaman sesuai perangkat yang digunakan. Halaman Siswa untuk Papan Interaktif Digital (PID), Halaman Guru untuk HP/Laptop.</p>
 
     <div class="role-grid">
       <div class="role-card" onclick="openRole('siswa')">
         <div class="role-icon">🖥️</div>
         <h3>Halaman Siswa</h3>
-        <p>Tampilan PID 2 pemain per sesi, acak peserta per kelas, skip siswa tidak hadir, pilih tema pemandangan, timer 4 menit, dan nilai langsung.</p>
+        <p>Tampilan PID 2 pemain per sesi, acak peserta per kelas, skip siswa tidak hadir, pilih tema pemandangan, timer 4 menit, dan nilai otomatis.</p>
       </div>
       <div class="role-card guru" onclick="openRole('guru')">
         <div class="role-icon">📱</div>
@@ -687,7 +687,7 @@
             <button class="btn-green" id="btnSelesai1" onclick="selesaiSesi(1)">✅ Saya Selesai</button>
           </div>
           <div class="status-banner hidden" id="banner1">
-            <span class="status-label" id="statusText1">Sedang dinilai</span>
+            <span class="status-label" id="statusText1">Menampilkan nilai otomatis</span>
             <span class="final-score-inline hidden" id="finalScore1"></span>
           </div>
           <div class="canvas-box" id="cbox1">
@@ -705,7 +705,7 @@
             <button class="btn-green" id="btnSelesai2" onclick="selesaiSesi(2)">✅ Saya Selesai</button>
           </div>
           <div class="status-banner hidden" id="banner2">
-            <span class="status-label" id="statusText2">Sedang dinilai</span>
+            <span class="status-label" id="statusText2">Menampilkan nilai otomatis</span>
             <span class="final-score-inline hidden" id="finalScore2"></span>
           </div>
           <div class="canvas-box" id="cbox2">
@@ -715,7 +715,7 @@
         </div>
       </div>
 
-      <!-- 1 Tombol Sesi Saja: Muncul Saat Kedua Peserta Selesai & Sudah Dinilai -->
+      <!-- 1 Tombol Sesi Saja: Muncul Saat Kedua Peserta Selesai & Nilai Sudah Muncul -->
       <div class="session-next-bar hidden" id="sessionNextBar">
         <button class="btn-gold" style="padding:12px 24px; font-size:14px;" onclick="lanjutSesiBerikutnya()">
           🎲 Acak Sesi Selanjutnya
@@ -1103,7 +1103,7 @@
       const banner = document.getElementById(`banner${n}`);
       banner.classList.add("hidden");
       banner.classList.remove("scored");
-      document.getElementById(`statusText${n}`).innerText = "Sedang dinilai";
+      document.getElementById(`statusText${n}`).innerText = "Menampilkan nilai otomatis";
 
       const sc = document.getElementById(`finalScore${n}`);
       sc.innerText = "";
@@ -1384,7 +1384,7 @@
 
     const banner = document.getElementById(`banner${pNum}`);
     banner.classList.remove("hidden");
-    document.getElementById(`statusText${pNum}`).innerText = "Sedang dinilai";
+    document.getElementById(`statusText${pNum}`).innerText = "Menampilkan nilai otomatis";
 
     fetch(SCRIPT_URL, {
       method: "POST",
@@ -1434,7 +1434,7 @@
               const banner = document.getElementById(`banner${n}`);
               banner.classList.remove("hidden");
               banner.classList.add("scored");
-              document.getElementById(`statusText${n}`).innerText = "🎉 Nilai dari Guru";
+              document.getElementById(`statusText${n}`).innerText = "🎉 Nilai dari Aplikasi";
 
               const sc = document.getElementById(`finalScore${n}`);
               sc.innerText = match.nilai;
