@@ -701,7 +701,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
           <h2 style="margin:0;">2️⃣ Acak Pemain & Pilih Tema Gambar</h2>
-          <div style="font-size:13px; color:var(--muted); margin-top:4px;">Jika siswa tidak hadir, tekan <strong>Skip Siswa</strong> agar tercatat <em>Tidak Hadir</em> dan diganti siswa lain.</div>
+          <div style="font-size:13px; color:var(--muted); margin-top:4px;">Siswa yang di-<strong>Skip</strong> tidak akan muncul lagi saat diacak, kecuali data di-reset atau dihapus di database.</div>
         </div>
         <div style="display:flex; gap:8px;">
           <button class="btn-gold" onclick="acakPemain()">🎲 Acak 2 Siswa</button>
@@ -857,6 +857,7 @@
 
   const THIN_BRUSH_SIZE = 3;
   const ERASER_SIZE = 18;
+  const SKIP_STORAGE_KEY = "pid_skipped_students_v1";
 
   let currentRole = null;
   let guruAuthenticated = false;
@@ -874,6 +875,83 @@
     1: { nama: "", tema: "", color: "#0f172a", tool: "brush", submitted: false, scored: false, history: [], historyIdx: -1, pointers: new Map() },
     2: { nama: "", tema: "", color: "#0f172a", tool: "brush", submitted: false, scored: false, history: [], historyIdx: -1, pointers: new Map() }
   };
+
+  // --- DAFTAR SISWA YANG DI-SKIP (TERSIMPAN & SINKRON DENGAN DATABASE HASIL) ---
+  function readSkippedStore() {
+    try {
+      const raw = localStorage.getItem(SKIP_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writeSkippedStore(store) {
+    try {
+      localStorage.setItem(SKIP_STORAGE_KEY, JSON.stringify(store));
+    } catch (_) {}
+  }
+
+  function getSkippedSet(kelas) {
+    const store = readSkippedStore();
+    const list = Array.isArray(store[kelas]) ? store[kelas] : [];
+    return new Set(list);
+  }
+
+  function addSkippedStudent(kelas, nama) {
+    if (!kelas || !nama) return;
+    const store = readSkippedStore();
+    const list = Array.isArray(store[kelas]) ? store[kelas] : [];
+    if (!list.includes(nama)) {
+      list.push(nama);
+      store[kelas] = list;
+      writeSkippedStore(store);
+    }
+  }
+
+  function setSkippedListForKelas(kelas, names) {
+    const store = readSkippedStore();
+    store[kelas] = Array.from(new Set(names));
+    writeSkippedStore(store);
+  }
+
+  function clearAllSkippedStore() {
+    writeSkippedStore({});
+  }
+
+  function syncSkippedWithDatabase(kelas) {
+    return fetch(`${SCRIPT_URL}?action=getHasil`)
+      .then(r => r.json())
+      .then(res => {
+        if (res.status !== "success" || !Array.isArray(res.data)) return;
+
+        // Jika sheet Hasil kosong (dihapus di database / di-reset), bersihkan daftar skip
+        if (res.data.length === 0) {
+          clearAllSkippedStore();
+          return;
+        }
+
+        const dbAbsentInKelas = res.data
+          .filter(item => item.kelas === kelas && item.status === "Tidak Hadir" && item.nama)
+          .map(item => item.nama);
+
+        const localSkipped = Array.from(getSkippedSet(kelas));
+        const activeKelasNames = new Set(
+          res.data.filter(item => item.kelas === kelas && item.nama).map(item => item.nama)
+        );
+
+        // Pertahankan nama yang di-skip secara lokal selama belum terhapus/reset di database
+        const merged = new Set(dbAbsentInKelas);
+        localSkipped.forEach(n => {
+          if (activeKelasNames.has(n) || !dbAbsentInKelas.includes(n)) {
+            merged.add(n);
+          }
+        });
+
+        setSkippedListForKelas(kelas, Array.from(merged));
+      })
+      .catch(() => {});
+  }
 
   // --- SOUND ENGINE + SOUND.MP3 LOOP + YEY.MP3 SEKALI ---
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1063,14 +1141,15 @@
     selectedKelas = kls;
     document.getElementById("badgeKelas").innerText = `• ${kls.replace("_", " ")}`;
 
-    fetch(`${SCRIPT_URL}?action=getSiswa&kelas=${encodeURIComponent(kls)}`)
-      .then(r => r.json())
-      .then(res => {
-        siswaKelasList = (res.status === "success" && Array.isArray(res.data)) ? res.data : [];
-        document.getElementById("panelKelas").classList.add("hidden");
-        document.getElementById("panelPrep").classList.remove("hidden");
-        acakPemain();
-      });
+    Promise.all([
+      fetch(`${SCRIPT_URL}?action=getSiswa&kelas=${encodeURIComponent(kls)}`).then(r => r.json()),
+      syncSkippedWithDatabase(kls)
+    ]).then(([res]) => {
+      siswaKelasList = (res && res.status === "success" && Array.isArray(res.data)) ? res.data : [];
+      document.getElementById("panelKelas").classList.add("hidden");
+      document.getElementById("panelPrep").classList.remove("hidden");
+      acakPemain();
+    });
   }
 
   function backToKelas() {
@@ -1081,12 +1160,22 @@
     loadKelas();
   }
 
-  // --- STEP 2: ACAK 2 SISWA, SKIP TIDAK HADIR & PILIH TEMA ---
+  // --- STEP 2: ACAK 2 SISWA (TIDAK MEMUNCULKAN SISWA YANG SUDAH DI-SKIP), SKIP TIDAK HADIR & PILIH TEMA ---
+  function getAvailableStudents(excludeNames = []) {
+    const skipped = getSkippedSet(selectedKelas);
+    return siswaKelasList.filter(n => !skipped.has(n) && !excludeNames.includes(n));
+  }
+
   function pickRandomStudent(excludeNames = []) {
-    if (!siswaKelasList.length) return "Siswa";
-    const candidates = siswaKelasList.filter(n => !excludeNames.includes(n));
-    const pool = candidates.length ? candidates : siswaKelasList;
-    return pool[Math.floor(Math.random() * pool.length)];
+    const available = getAvailableStudents(excludeNames);
+    if (available.length > 0) {
+      return available[Math.floor(Math.random() * available.length)];
+    }
+    const fallback = siswaKelasList.filter(n => !excludeNames.includes(n));
+    if (fallback.length > 0) {
+      return fallback[Math.floor(Math.random() * fallback.length)];
+    }
+    return siswaKelasList[0] || "-";
   }
 
   function acakPemain() {
@@ -1095,14 +1184,26 @@
     pState[2].tema = "";
     document.getElementById("btnMulaiSesi").disabled = true;
 
-    const n1 = pickRandomStudent([]);
-    const n2 = pickRandomStudent([n1]);
-    pState[1].nama = n1;
-    pState[2].nama = n2;
+    const available = getAvailableStudents([]);
+    if (available.length === 0) {
+      pState[1].nama = "Semua siswa sudah di-skip";
+      pState[2].nama = "Semua siswa sudah di-skip";
+    } else if (available.length === 1) {
+      pState[1].nama = available[0];
+      pState[2].nama = available[0];
+    } else {
+      const idx1 = Math.floor(Math.random() * available.length);
+      const n1 = available[idx1];
+      const rest = available.filter((_, i) => i !== idx1);
+      const n2 = rest[Math.floor(Math.random() * rest.length)];
+      pState[1].nama = n1;
+      pState[2].nama = n2;
+    }
 
     renderPrepNames();
     renderThemeButtons(1);
     renderThemeButtons(2);
+    checkReadyToStart();
   }
 
   function renderPrepNames() {
@@ -1119,8 +1220,10 @@
 
   function skipSiswa(pNum) {
     const absentName = pState[pNum].nama;
-    if (!absentName) return;
+    if (!absentName || absentName === "-" || absentName === "Semua siswa sudah di-skip") return;
     sfx("click");
+
+    addSkippedStudent(selectedKelas, absentName);
 
     fetch(SCRIPT_URL, {
       method: "POST",
@@ -1133,7 +1236,10 @@
     });
 
     const otherName = pState[pNum === 1 ? 2 : 1].nama;
-    pState[pNum].nama = pickRandomStudent([absentName, otherName]);
+    const available = getAvailableStudents([otherName]);
+    pState[pNum].nama = available.length > 0
+      ? available[Math.floor(Math.random() * available.length)]
+      : "Semua siswa sudah di-skip";
     pState[pNum].tema = "";
     renderPrepNames();
     renderThemeButtons(pNum);
@@ -1159,7 +1265,9 @@
   }
 
   function checkReadyToStart() {
-    const ready = Boolean(pState[1].tema && pState[2].tema);
+    const valid1 = Boolean(pState[1].nama && pState[1].nama !== "-" && pState[1].nama !== "Semua siswa sudah di-skip");
+    const valid2 = Boolean(pState[2].nama && pState[2].nama !== "-" && pState[2].nama !== "Semua siswa sudah di-skip");
+    const ready = valid1 && valid2 && Boolean(pState[1].tema && pState[2].tema);
     document.getElementById("btnMulaiSesi").disabled = !ready;
   }
 
@@ -1637,7 +1745,7 @@
     document.getElementById("timerText").innerText = "04:00";
     document.getElementById("arenaSesi").classList.add("hidden");
     document.getElementById("panelPrep").classList.remove("hidden");
-    acakPemain();
+    syncSkippedWithDatabase(selectedKelas).then(() => acakPemain());
   }
 
   // --- HALAMAN GURU (NAMA SAJA, TANPA DATA GAMBAR, ANTI KEDIP, LIVE 1s) ---
@@ -1650,6 +1758,9 @@
       .then(res => {
         if (res.status !== "success") return;
         const rows = Array.isArray(res.data) ? res.data : [];
+        if (rows.length === 0) {
+          clearAllSkippedStore();
+        }
         if (rows.length > lastGuruCount && lastGuruCount !== 0) {
           sfx("bell");
         }
@@ -1773,6 +1884,7 @@
     })
     .then(() => {
       lastGuruCount = 0;
+      clearAllSkippedStore();
       alert('Data sheet "Hasil" berhasil direset.');
       if (currentRole === "guru") {
         document.getElementById("guruList").innerHTML = '<p style="color:var(--muted);">Belum ada siswa yang selesai menggambar.</p>';
