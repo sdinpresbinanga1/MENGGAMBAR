@@ -311,6 +311,7 @@
       min-height: 520px;
       padding: 10px;
       gap: 10px;
+      position: relative;
     }
 
     .split-arena {
@@ -441,6 +442,59 @@
       animation: popScore 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
 
+    /* Kartu Nama & Nilai di Tengah Layar / Tengah Arena Saat Nilai Muncul */
+    .center-score-showcase {
+      position: fixed;
+      inset: 62px 0 0 0;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      padding: 20px;
+      z-index: 45;
+    }
+
+    .center-score-card {
+      background: rgba(10, 16, 30, 0.94);
+      border: 2px solid rgba(251, 191, 36, 0.75);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(56, 189, 248, 0.25);
+      border-radius: 24px;
+      padding: 22px 30px;
+      text-align: center;
+      min-width: 240px;
+      animation: centerPopIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .center-score-tag {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #fde68a;
+      margin-bottom: 6px;
+    }
+
+    .center-score-name {
+      font-size: 24px;
+      font-weight: 900;
+      color: #f8fafc;
+      margin-bottom: 8px;
+    }
+
+    .center-score-value {
+      font-size: 54px;
+      font-weight: 900;
+      line-height: 1.05;
+      background-image: linear-gradient(135deg, #4ade80, #38bdf8, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    @keyframes centerPopIn {
+      0% { transform: scale(0.55) translateY(18px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
     .canvas-box {
       flex: 1;
       background: #ffffff;
@@ -494,6 +548,7 @@
       justify-content: center;
       align-items: center;
       padding: 6px 0;
+      z-index: 50;
       animation: popUp 0.3s ease;
     }
 
@@ -680,6 +735,20 @@
 
     <!-- Step C: Arena Menggambar 2 Pemain -->
     <div class="arena-wrap hidden" id="arenaSesi">
+      <!-- Nama & Nilai di Tengah Layar Saat Nilai Muncul -->
+      <div class="center-score-showcase hidden" id="centerScoreShowcase">
+        <div class="center-score-card hidden" id="centerCard1">
+          <div class="center-score-tag">🎉 NILAI DARI APLIKASI</div>
+          <div class="center-score-name" id="centerName1">-</div>
+          <div class="center-score-value" id="centerScore1">0</div>
+        </div>
+        <div class="center-score-card hidden" id="centerCard2">
+          <div class="center-score-tag">🎉 NILAI DARI APLIKASI</div>
+          <div class="center-score-name" id="centerName2">-</div>
+          <div class="center-score-value" id="centerScore2">0</div>
+        </div>
+      </div>
+
       <div class="split-arena">
         <div class="player-col p1">
           <div class="p-head">
@@ -959,6 +1028,7 @@
     document.getElementById("panelPrep").classList.add("hidden");
     document.getElementById("arenaSesi").classList.add("hidden");
     document.getElementById("sessionNextBar").classList.add("hidden");
+    document.getElementById("centerScoreShowcase").classList.add("hidden");
     document.getElementById("badgeKelas").innerText = "";
 
     const cont = document.getElementById("kelasContainer");
@@ -1098,6 +1168,7 @@
 
     timerSec = SESSION_DURATION_SEC;
     document.getElementById("sessionNextBar").classList.add("hidden");
+    document.getElementById("centerScoreShowcase").classList.add("hidden");
 
     [1, 2].forEach(n => {
       pState[n].submitted = false;
@@ -1118,6 +1189,11 @@
       const sc = document.getElementById(`finalScore${n}`);
       sc.innerText = "";
       sc.classList.add("hidden");
+
+      const cCard = document.getElementById(`centerCard${n}`);
+      cCard.classList.add("hidden");
+      document.getElementById(`centerName${n}`).innerText = pState[n].nama;
+      document.getElementById(`centerScore${n}`).innerText = "";
 
       document.getElementById(`cbox${n}`).classList.remove("locked");
       document.getElementById(`canvas${n}`).classList.remove("locked");
@@ -1441,7 +1517,7 @@
     ctx.putImageData(img, 0, 0);
   }
 
-  // --- SELESAI MENGGAMBAR & TAMPILKAN NILAI TANPA MENUTUPI CANVAS ---
+  // --- SELESAI MENGGAMBAR & TAMPILKAN NAMA + NILAI DI TENGAH TANPA MENUTUPI CANVAS ---
   function selesaiSesi(pNum) {
     if (pState[pNum].submitted) return;
     sfx("bell");
@@ -1471,6 +1547,22 @@
     if (pState[1].submitted && pState[2].submitted) {
       clearInterval(timerId);
     }
+  }
+
+  function showCenterScoreCard(pNum, nama, nilai) {
+    const showcase = document.getElementById("centerScoreShowcase");
+    const card = document.getElementById(`centerCard${pNum}`);
+    const nameEl = document.getElementById(`centerName${pNum}`);
+    const scoreEl = document.getElementById(`centerScore${pNum}`);
+
+    nameEl.innerText = nama;
+    scoreEl.innerText = nilai;
+    card.classList.remove("hidden");
+    showcase.classList.remove("hidden");
+
+    card.style.animation = "none";
+    void card.offsetWidth;
+    card.style.animation = "centerPopIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
   }
 
   function checkAllSessionScored() {
@@ -1510,11 +1602,12 @@
               sc.innerText = match.nilai;
               sc.classList.remove("hidden");
 
+              showCenterScoreCard(n, pState[n].nama, match.nilai);
               playYeyOnce();
               confetti({
-                particleCount: 95,
-                spread: 70,
-                origin: { x: n === 1 ? 0.25 : 0.75, y: 0.6 }
+                particleCount: 110,
+                spread: 80,
+                origin: { x: n === 1 ? 0.35 : 0.65, y: 0.55 }
               });
             }
           }
@@ -1532,6 +1625,9 @@
     clearInterval(timerId);
     clearInterval(scorePollId);
     document.getElementById("sessionNextBar").classList.add("hidden");
+    document.getElementById("centerScoreShowcase").classList.add("hidden");
+    document.getElementById("centerCard1").classList.add("hidden");
+    document.getElementById("centerCard2").classList.add("hidden");
     document.getElementById("timerPill").classList.remove("danger");
     document.getElementById("timerText").innerText = "04:00";
     document.getElementById("arenaSesi").classList.add("hidden");
